@@ -10,4 +10,8 @@ The tables cover paydays from {{paydays-first}} to {{paydays-last}}.
 
 {{month-links}}
 
+The same dates are in files, for a spreadsheet or a program:
+
+{{year-files}}
+
 Later months are added once each State and Territory has published its public holidays for them. A due date can't be worked out before then, because one holiday anywhere in Australia moves it.

@@ -47,8 +47,8 @@ Three kinds of day can't be called either way from the Act and the lists alone.
 - **A holiday for the evening only.** Queensland has "a part-day public holiday from 6pm to midnight on Christmas Eve". South Australia and the Northern Territory have one from 7 pm on Christmas Eve and another on New Year's Eve. Whether an evening makes the day a public holiday, in the Act's sense, is the open question.
 - **A holiday that a State hasn't listed yet.** Victoria's list had the Friday before the AFL Grand Final for 2026 when it was read, and not yet for 2027.
 
-Where a count passes one of these, the tables on this site give two dates. The first is the date if the day is a business day. The second is the date if no such day in the count is one.
+Where a count passes one of these, the tables on this site have a second date in brackets. The first is the date if the day is a business day. The second is the date if no such day in the count is one.
 
-If the fund has the money by the first date, it doesn't matter how the day is settled. The second date may turn out to be after the right one, so don't rely on it. For a count that passes Melbourne Cup Day, on {{day 2026-11-03}} or {{day 2027-11-02}}, that makes the first of the two dates the one to go by.
+Wherever there is a second date, the first is the one to go by. If the fund has the money by the first date, it doesn't matter how the day is settled. The second date may turn out to be after the right one, so don't rely on it. That holds for each of these days, such as Melbourne Cup Day, on {{day 2026-11-03}} and {{day 2027-11-02}}.
 
 [The list of weekdays that aren't business days](/payday-super/non-business-days/) marks each of these as not settled.

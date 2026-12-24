@@ -10,11 +10,17 @@ source: sg-act
 ---
 The second column is the last day for the money to be in the employee's fund, [7 business days after payday](/payday-super/due-date/). The third has the public holidays that the count skips, and [this list](/payday-super/non-business-days/) has their names.
 
+On this page: [weekly pay](/paydays/$WEEKDAY-$YEAR/#paid-every-$WEEKDAY) · [fortnightly pay, first cycle](/paydays/$WEEKDAY-$YEAR/#paid-every-second-$WEEKDAY-first-cycle) · [fortnightly pay, second cycle](/paydays/$WEEKDAY-$YEAR/#paid-every-second-$WEEKDAY-second-cycle) · [calendar files](/paydays/$WEEKDAY-$YEAR/#calendar-files-for-$WEEKDAY-paydays).
+
+{{year-nav $YEAR /paydays/$WEEKDAY-}}
+
 {{two-dates}}
 
 ## Paid every {{weekday-name $WEEKDAY}}
 
 {{cycle-count $WEEKDAY 0 $YEAR}} paydays in $YEAR.
+
+{{cycle-months $WEEKDAY 0 $YEAR /paydays/}}
 
 {{due-cycle $WEEKDAY 0 $YEAR}}
 

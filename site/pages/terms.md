@@ -10,7 +10,7 @@ This site gives dates worked out from published rules and published public holid
 
 ## No warranty
 
-The tables are made with care and checked as described on [the About page](/about/), but they may be wrong or out of date, for example if a public holiday is declared after a table was made. The Tax Office's own guidance is the place to confirm a date that matters. To the extent the law allows, the site is provided as is, with no warranty, and its maker isn't liable for loss from relying on it.
+The tables are made with care and checked as described on [the About page](/about/), but they may be wrong or out of date, for example if a public holiday is declared after a table was made. [The Tax Office's own guidance](https://www.ato.gov.au/businesses-and-organisations/super-for-employers/about-payday-super) is the place to confirm a date that matters. To the extent the law allows, the site is provided as is, with no warranty, and its maker isn't liable for loss from relying on it.
 
 ## Reusing the tables
 

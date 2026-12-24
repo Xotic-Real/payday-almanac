@@ -21,6 +21,10 @@
   --code-number: #9a4a00;
   --code-attribute: #7a5200;
 }
+/* A line of many links, such as the months of a year, has room for a thumb where there is no mouse. */
+@media (pointer: coarse) {
+  main li:has(a ~ a ~ a ~ a), main p:has(a ~ a ~ a ~ a ~ a) { line-height: 2.5; }
+}
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #131619;

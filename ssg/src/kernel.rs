@@ -55,11 +55,16 @@ const KEYS: [&str; 9] = ["holidays", "holidays_first", "holidays_last", "holiday
 
 /// The values and blocks that are worked out from the table of holidays, or that lead to something that
 /// is. A page that uses one isn't published until every list that the table cites has been read.
-const FROM_HOLIDAYS: [&str; 24] = [
+const FROM_HOLIDAYS: [&str; 29] = [
     "due", "due-latest", "due-earliest", "due20", "example-payday", "example-due", "cycle-first-due", "gap", "holidays-checked",
     "holidays-checked-iso", "due-month", "non-business-days", "month-holidays", "month-nav", "due-cycle", "count-days", "cycle-calendars",
     "first-paydays", "due-month-20", "month-summary", "month-links", "weekday-links", "month-later", "two-dates",
+    "due-monthly", "monthly-first-due", "monthly-calendars", "year-files", "year-nav",
 ];
+
+/// The monthly paydays that have a calendar file: its name, the day of the month or 0 for the last, and the
+/// day in words.
+const MONTHLY: [(&str, u32, &str); 2] = [("15th", 15, "the 15th of each month"), ("last-day", 0, "the last day of each month")];
 
 const WEEKDAY_SLUGS: [&str; 7] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
@@ -101,6 +106,17 @@ fn phase_from(text: &str) -> Option<u32> {
         Some(2)
     } else {
         None
+    }
+}
+
+/// The day of a monthly payday: a day that every month has, or `last`, which stands as 0.
+fn monthly_day(text: &str) -> Result<u32, String> {
+    if text == "last" {
+        return Ok(0);
+    }
+    match text.parse::<u32>() {
+        Ok(day) if day >= 1 && day <= 28 => Ok(day),
+        _ => Err(format!("'{text}' should be a day that every month has, from 1 to 28, or 'last'")),
     }
 }
 
@@ -532,6 +548,20 @@ impl Kernel {
                 },
                 Err(why) => Err(why),
             }),
+            // The first payday of monthly pay in a financial year, and when its super is due:
+            // `{{monthly-first 2026-27 15}}`, or `last` for the last day of each month.
+            "monthly-first" => Some(match self.monthly_days(arguments) {
+                Ok((_, days)) => Ok(days[0].full()),
+                Err(why) => Err(why),
+            }),
+            "monthly-first-due" => Some(match self.monthly_days(arguments) {
+                Ok((calendar, days)) => match payday::due(calendar, days[0], payday::STANDARD) {
+                    Ok(due) if due.is_settled() => Ok(due.earliest.full()),
+                    Ok(_) => Err(format!("the due date for {} isn't settled, so a sentence can't give one date", days[0].iso())),
+                    Err(why) => Err(why),
+                },
+                Err(why) => Err(why),
+            }),
             // The day that the table of holidays was last read against its sources, as `2026-12-23`.
             "holidays-checked-iso" => Some(match self.parts() {
                 Ok(_) => Ok(match self.read {
@@ -693,6 +723,23 @@ impl Kernel {
             }
         };
         Ok((calendar, days))
+    }
+
+    /// The paydays of monthly pay in a financial year: `2026-27 15` is the 15th of each month, and
+    /// `2026-27 last` the last day of each.
+    fn monthly_days(&self, arguments: &[String]) -> Result<(&Calendar, Vec<Date>), String> {
+        let (calendar, range, _) = self.parts()?;
+        if arguments.len() != 2 {
+            return Err(String::from("it takes a financial year and a day of the month, like 2026-27 15, or 2026-27 last"));
+        }
+        let (first, last) = match payday::financial_year(&arguments[0]) {
+            Some(days) => days,
+            None => return Err(format!("'{}' isn't a financial year like 2026-27", arguments[0])),
+        };
+        if !range.has(first) || !range.has(last) {
+            return Err(format!("the tables don't cover every payday of {}", arguments[0]));
+        }
+        Ok((calendar, payday::monthly(monthly_day(&arguments[1])?, first, last)))
     }
 
     fn gap(&self, arguments: &[String]) -> Result<String, String> {
@@ -1166,19 +1213,38 @@ impl Kernel {
             "month-holidays" => Some(self.month_holidays(arguments)),
             // Links to the months before and after: `{{month-nav 2027-01}}`.
             "month-nav" => Some(self.month_nav(arguments)),
+            // The same for a financial year whose page is one of a family: `{{year-nav 2026-27 /paydays/monthly-}}`.
+            "year-nav" => Some(self.year_nav(arguments)),
             // Every month that has a table, as links, a line for each year.
             "month-links" => Some(self.month_links(arguments)),
-            // The same for the pages of each weekday: `{{weekday-links /paydays/}}` says where they are.
+            // The same for the pages of each weekday and of monthly pay: `{{weekday-links /paydays/}}` says where
+            // they are.
             "weekday-links" => Some(self.weekday_links(arguments)),
             // A row for each payday of a cycle in a financial year: `{{due-cycle thursday 0 2026-27}}` for
-            // every Thursday, and 1 or 2 in place of 0 for one of the fortnightly cycles.
+            // every Thursday, and 1 or 2 in place of 0 for one of the fortnightly cycles. Only the rows of the
+            // weekly table have names, since each fortnightly payday is in that table too.
             "due-cycle" => Some(match self.cycle_days(arguments) {
+                Ok((calendar, days)) => match payday::table_of(calendar, &days, arguments[1] == "0") {
+                    Ok(table) => Ok(vec![table]),
+                    Err(why) => Err(why),
+                },
+                Err(why) => Err(why),
+            }),
+            // Links to the first payday of each month in the weekly table, which is on the weekday's page in the
+            // folder given: `{{cycle-months thursday 0 2026-27 /paydays/}}`.
+            "cycle-months" => Some(self.cycle_months(arguments)),
+            // A row for each monthly payday of a financial year: `{{due-monthly 2026-27 15}}`, or `last`.
+            "due-monthly" => Some(match self.monthly_days(arguments) {
                 Ok((calendar, days)) => match payday::table_of(calendar, &days, false) {
                     Ok(table) => Ok(vec![table]),
                     Err(why) => Err(why),
                 },
                 Err(why) => Err(why),
             }),
+            // Links to the calendar files for monthly pay. It takes no arguments.
+            "monthly-calendars" => Some(self.monthly_calendars(arguments)),
+            // The files that have every payday of each financial year, a line for each year.
+            "year-files" => Some(self.year_files(arguments)),
             // A paragraph on how long a financial year is and which weekdays come 53 times in it.
             "year-shape" => Some(self.year_shape(arguments)),
             // The count for one payday, day by day: `{{count-days 2026-07-09 20}}`.
@@ -1293,6 +1359,38 @@ impl Kernel {
         Ok(vec![Block::Paragraph(parts.join(" · "))])
     }
 
+    fn year_nav(&self, arguments: &[String]) -> Result<Vec<Block>, String> {
+        if arguments.len() != 2 || !arguments[1].starts_with('/') {
+            return Err(String::from("it takes a financial year and what stands before it in the page's address, like 2026-27 /paydays/monthly-"));
+        }
+        let (first, last) = match payday::financial_year(&arguments[0]) {
+            Some(days) => days,
+            None => return Err(format!("'{}' isn't a financial year like 2026-27", arguments[0])),
+        };
+        let years = match self.family("year") {
+            Some(Ok((_, years))) => years,
+            Some(Err(why)) => return Err(why),
+            None => Vec::new(),
+        };
+        let mut parts: Vec<String> = Vec::new();
+        for (words, day) in [("up to", first.minus_days(1)), ("from", last.plus_days(1))] {
+            let other = payday::financial_year_of(day);
+            let mut known = false;
+            for year in &years {
+                if year == &other {
+                    known = true;
+                }
+            }
+            if known {
+                parts.push(format!("Paydays {words} {} are on [the page for {other}]({}{other}/).", day.long(), arguments[1]));
+            }
+        }
+        if parts.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(vec![Block::Paragraph(parts.join(" "))])
+    }
+
     fn month_links(&self, arguments: &[String]) -> Result<Vec<Block>, String> {
         if !arguments.is_empty() {
             return Err(String::from("it takes nothing"));
@@ -1334,6 +1432,7 @@ impl Kernel {
             for weekday in 0..7 {
                 links.push(format!("[{}]({}{}-{year}/)", date::weekday_name(weekday), arguments[0], WEEKDAY_SLUGS[weekday as usize]));
             }
+            links.push(format!("[Monthly]({}monthly-{year}/)", arguments[0]));
             items.push(format!("**{year}:** {}", links.join(" · ")));
         }
         Ok(vec![Block::List { ordered: false, items }])
@@ -1389,6 +1488,52 @@ impl Kernel {
             let first = anchor(weekday, phase);
             items.push(format!("[Paid every second {name}, counting from {}](/calendars/fortnightly-{slug}-from-{}.ics)", first.long(), first.iso()));
             phase += 1;
+        }
+        Ok(vec![Block::List { ordered: false, items }])
+    }
+
+    fn cycle_months(&self, arguments: &[String]) -> Result<Vec<Block>, String> {
+        if arguments.len() != 4 || arguments[1] != "0" || !arguments[3].starts_with('/') || !arguments[3].ends_with('/') {
+            return Err(String::from("it takes a weekday, 0 for its weekly cycle, a financial year and the folder of its page, like thursday 0 2026-27 /paydays/"));
+        }
+        let (_, days) = self.cycle_days(&arguments[..3])?;
+        let page = format!("{}{}-{}/", arguments[3], arguments[0], arguments[2]);
+        let mut links: Vec<String> = Vec::new();
+        let mut i = 0;
+        while i < days.len() {
+            if i == 0 || days[i].month != days[i - 1].month {
+                links.push(format!("[{}]({page}#{})", date::month_name(days[i].month), payday::row_name(days[i])));
+            }
+            i += 1;
+        }
+        Ok(vec![Block::Paragraph(format!("Go to {}.", links.join(" · ")))])
+    }
+
+    fn monthly_calendars(&self, arguments: &[String]) -> Result<Vec<Block>, String> {
+        self.parts()?;
+        if !arguments.is_empty() {
+            return Err(String::from("it takes nothing"));
+        }
+        let mut items: Vec<String> = Vec::new();
+        for (slug, _, words) in MONTHLY {
+            items.push(format!("[Paid on {words}](/calendars/monthly-{slug}.ics)"));
+        }
+        Ok(vec![Block::List { ordered: false, items }])
+    }
+
+    fn year_files(&self, arguments: &[String]) -> Result<Vec<Block>, String> {
+        if !arguments.is_empty() {
+            return Err(String::from("it takes nothing"));
+        }
+        let years = match self.family("year") {
+            Some(Ok((_, years))) => years,
+            Some(Err(why)) => return Err(why),
+            None => Vec::new(),
+        };
+        let mut items: Vec<String> = Vec::new();
+        for year in &years {
+            let file = format!("/data/payday-super-due-dates-{year}");
+            items.push(format!("Every payday of {year}: [CSV]({file}.csv), [JSON]({file}.json)"));
         }
         Ok(vec![Block::List { ordered: false, items }])
     }
@@ -1537,7 +1682,8 @@ impl Kernel {
     }
 
     /// Other files that the site offers, each with its path from the site's root and what it is called: a
-    /// calendar file of due dates for each weekly and fortnightly cycle, and one of the days that no count has.
+    /// calendar file of due dates for each weekly and fortnightly cycle and for each kind of monthly pay, and
+    /// one of the days that no count has.
     pub fn files(&self, site: &Site) -> Result<Vec<Extra>, String> {
         let mut out: Vec<Extra> = Vec::new();
         let (calendar, range, checked) = match self.parts() {
@@ -1599,6 +1745,27 @@ impl Kernel {
                 phase += 1;
             }
             weekday += 1;
+        }
+        for (slug, day, words) in MONTHLY {
+            let paydays = payday::monthly(day, range.first, range.last);
+            // The first payday that the tables don't reach is at most two months on.
+            let after = payday::monthly(day, range.last.plus_days(1), range.last.plus_days(62));
+            let title = format!("Super due dates: paid on {words}");
+            out.push(Extra {
+                path: format!("calendars/monthly-{slug}.ics"),
+                title: title.clone(),
+                text: payday::feed(
+                    calendar,
+                    &site.name,
+                    &host,
+                    &title,
+                    &format!("The day by which super has to be in each employee's fund, for a payday on {words}. From {}.", site.canonical_base),
+                    checked,
+                    &paydays,
+                    after[0],
+                    &pages,
+                )?,
+            });
         }
         // The weekdays that no count includes, as a calendar to lay over one's own.
         let mut events: Vec<ical::Event> = Vec::new();
@@ -1809,7 +1976,10 @@ paydays_first: 2026-07-01\npaydays_last: 2027-11-30\ndue_pages: /due-dates/\npay
         assert_eq!(value("example-payday", &["2027-01"]).unwrap(), "Friday 15 January 2027");
         assert_eq!(value("example-due", &["2027-01"]).unwrap(), "Wednesday 27 January 2027");
         // Which paydays of a month a holiday gives a later date, or nothing at all.
-        assert_eq!(value("month-later", &["2026-12"]).unwrap(), " Public holidays make the date later for the paydays of 16 to 31 December.");
+        assert_eq!(
+            value("month-later", &["2026-12"]).unwrap(),
+            " Public holidays make the date later for the paydays of 16 to 31 December. The paydays of 15 to 30 December have a second date in brackets, and the first is the one to go by."
+        );
         assert_eq!(value("month-later", &["2027-02"]).unwrap(), " Public holidays make the date later for the paydays of 18 to 28 February.");
         assert_eq!(value("weekday-name", &["thursday"]).unwrap(), "Thursday");
         assert_eq!(value("cycle-anchor", &["thursday", "1"]).unwrap(), "Thursday 2 July 2026");
@@ -1911,6 +2081,19 @@ paydays_first: 2026-07-01\npaydays_last: 2027-11-30\ndue_pages: /due-dates/\npay
         let last = kernel.blocks("month-nav", &strings(&["2027-11"])).unwrap().unwrap();
         assert_eq!(last[0], Block::Paragraph(String::from("Earlier: [October 2027](/due-dates/2027-10/)")));
 
+        // The years beside a year that have pages, each in a sentence. The settings of this test have one year.
+        assert!(kernel.blocks("year-nav", &strings(&["2026-27", "/paydays/monthly-"])).unwrap().unwrap().is_empty());
+        assert_eq!(
+            kernel.blocks("year-nav", &strings(&["2027-28", "/paydays/monthly-"])).unwrap().unwrap(),
+            vec![Block::Paragraph(String::from("Paydays up to 30 June 2027 are on [the page for 2026-27](/paydays/monthly-2026-27/)."))]
+        );
+        assert_eq!(
+            kernel.blocks("year-nav", &strings(&["2025-26", "/paydays/monthly-"])).unwrap().unwrap(),
+            vec![Block::Paragraph(String::from("Paydays from 1 July 2026 are on [the page for 2026-27](/paydays/monthly-2026-27/)."))]
+        );
+        assert!(kernel.blocks("year-nav", &strings(&["2027", "/paydays/monthly-"])).unwrap().is_err());
+        assert!(kernel.blocks("year-nav", &strings(&["2026-27"])).unwrap().is_err());
+
         // The months and the weekdays that have a page, as links.
         match &kernel.blocks("month-links", &[]).unwrap().unwrap()[0] {
             Block::List { ordered: _, items } => {
@@ -1923,7 +2106,7 @@ paydays_first: 2026-07-01\npaydays_last: 2027-11-30\ndue_pages: /due-dates/\npay
         match &kernel.blocks("weekday-links", &strings(&["/paydays/"])).unwrap().unwrap()[0] {
             Block::List { ordered: _, items } => {
                 assert_eq!(items.len(), 1);
-                assert!(items[0].starts_with("**2026-27:** [Monday](/paydays/monday-2026-27/) · ") && items[0].ends_with(" · [Sunday](/paydays/sunday-2026-27/)"), "{}", items[0]);
+                assert!(items[0].starts_with("**2026-27:** [Monday](/paydays/monday-2026-27/) · ") && items[0].ends_with(" · [Sunday](/paydays/sunday-2026-27/) · [Monthly](/paydays/monthly-2026-27/)"), "{}", items[0]);
             }
             _ => panic!("not a list"),
         }
@@ -1947,6 +2130,57 @@ paydays_first: 2026-07-01\npaydays_last: 2027-11-30\ndue_pages: /due-dates/\npay
                 assert_eq!(rows[0][0], "Thu 9 Jul 2026");
             }
             _ => panic!("not a table"),
+        }
+        // Each row of the weekly table has a name, and a line of links leads to the first of each month.
+        match (&weekly[0], &second[0]) {
+            (Block::Table { header: _, rows: _, ids }, Block::Table { header: _, rows: _, ids: none }) => {
+                assert_eq!((ids.len(), none.len()), (52, 0));
+                assert_eq!(ids[5], "payday-2026-08-06");
+            }
+            _ => panic!("not tables"),
+        }
+        match &kernel.blocks("cycle-months", &strings(&["thursday", "0", "2026-27", "/paydays/"])).unwrap().unwrap()[0] {
+            Block::Paragraph(text) => {
+                assert!(text.starts_with("Go to [July](/paydays/thursday-2026-27/#payday-2026-07-02) · [August](/paydays/thursday-2026-27/#payday-2026-08-06) · "), "{text}");
+                assert!(text.ends_with(" · [June](/paydays/thursday-2026-27/#payday-2027-06-03)."), "{text}");
+            }
+            _ => panic!("not a paragraph"),
+        }
+        assert!(kernel.blocks("cycle-months", &strings(&["thursday", "1", "2026-27", "/paydays/"])).unwrap().is_err());
+        assert!(kernel.blocks("cycle-months", &strings(&["thursday", "0", "2026-27"])).unwrap().is_err());
+        // Monthly pay, on a day that every month has or on the last day of each.
+        match &kernel.blocks("due-monthly", &strings(&["2026-27", "15"])).unwrap().unwrap()[0] {
+            Block::Table { header, rows, ids } => {
+                assert_eq!((header.len(), rows.len(), ids.len()), (3, 12, 0));
+                assert_eq!((rows[0][0].as_str(), rows[0][1].as_str()), ("Wed 15 Jul 2026", "Fri 24 Jul 2026"));
+                assert_eq!((rows[5][0].as_str(), rows[5][1].as_str()), ("Tue 15 Dec 2026", "Thu 24 Dec 2026 (maybe Tue 29 Dec 2026)"));
+            }
+            _ => panic!("not a table"),
+        }
+        match &kernel.blocks("due-monthly", &strings(&["2026-27", "last"])).unwrap().unwrap()[0] {
+            Block::Table { header: _, rows, ids: _ } => {
+                assert_eq!((rows[0][0].as_str(), rows[0][1].as_str()), ("Fri 31 Jul 2026", "Wed 12 Aug 2026"));
+                assert_eq!((rows[7][0].as_str(), rows[11][0].as_str()), ("Sun 28 Feb 2027", "Wed 30 Jun 2027"));
+            }
+            _ => panic!("not a table"),
+        }
+        for wrong in [["2026-27", "31"], ["2026-27", "0"], ["2026-27", "end"], ["2027", "15"], ["2031-32", "15"]] {
+            assert!(kernel.blocks("due-monthly", &strings(&wrong)).unwrap().is_err(), "{wrong:?}");
+        }
+        assert_eq!(value("monthly-first", &["2026-27", "last"]).unwrap(), "Friday 31 July 2026");
+        assert_eq!(value("monthly-first-due", &["2026-27", "last"]).unwrap(), "Wednesday 12 August 2026");
+        match &kernel.blocks("monthly-calendars", &[]).unwrap().unwrap()[0] {
+            Block::List { ordered: _, items } => assert_eq!(
+                items,
+                &strings(&["[Paid on the 15th of each month](/calendars/monthly-15th.ics)", "[Paid on the last day of each month](/calendars/monthly-last-day.ics)"])
+            ),
+            _ => panic!("not a list"),
+        }
+        match &kernel.blocks("year-files", &[]).unwrap().unwrap()[0] {
+            Block::List { ordered: _, items } => {
+                assert_eq!(items, &strings(&["Every payday of 2026-27: [CSV](/data/payday-super-due-dates-2026-27.csv), [JSON](/data/payday-super-due-dates-2026-27.json)"]));
+            }
+            _ => panic!("not a list"),
         }
         let calendars = kernel.blocks("cycle-calendars", &strings(&["thursday"])).unwrap().unwrap();
         match &calendars[0] {
@@ -2160,11 +2394,14 @@ paydays_first: 2026-07-01\npaydays_last: 2027-11-30\ndue_pages: /due-dates/\npay
     fn calendar_files_keep_their_names() {
         let site = Site::parse("name: Test\ntagline: A test.\ndescription: A site for the tests.\nbase_url: https://example.org\n").unwrap();
         let files = kernel().files(&site).unwrap();
-        assert_eq!(files.len(), 22);
-        assert_eq!(files[21].path, "calendars/non-business-days.ics");
-        assert!(files[21].text.contains("SUMMARY:Not a business day for super: Picnic Day (NT)\r\n"));
+        assert_eq!(files.len(), 24);
+        assert_eq!((files[21].path.as_str(), files[22].path.as_str()), ("calendars/monthly-15th.ics", "calendars/monthly-last-day.ics"));
+        assert_eq!(files[22].title, "Super due dates: paid on the last day of each month");
+        assert!(files[21].text.contains("UID:payday-2026-12-15-due-7@example.org\r\n") && !files[21].text.contains("payday-2026-12-31"));
+        assert_eq!(files[23].path, "calendars/non-business-days.ics");
+        assert!(files[23].text.contains("SUMMARY:Not a business day for super: Picnic Day (NT)\r\n"));
         // A long line is folded, so only its start is looked for.
-        assert!(files[21].text.contains("SUMMARY:May not be a business day for super: Melbourne Cup Day (VIC\\, not s\r\n"));
+        assert!(files[23].text.contains("SUMMARY:May not be a business day for super: Melbourne Cup Day (VIC\\, not s\r\n"));
         assert_eq!(files[0].path, "calendars/weekly-monday.ics");
         assert_eq!(files[0].title, "Super due dates: paid weekly on Mondays");
         assert_eq!(files[1].path, "calendars/fortnightly-monday-from-2026-07-06.ics");

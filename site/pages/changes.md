@@ -5,6 +5,10 @@ description: Each page of this site with the day of its last change, newest firs
 answer: Each page carries the day of its last change, and this page lists them newest first. The day is set by the program that builds the site when a page's text or figures change, so it can't be bumped by hand.
 updated: auto
 ---
+## Corrections
+
+- **{{day 2026-12-24}}.** The pages by month, and the page on when super is due, said of every holiday that a payday on it has the same due date as the weekday before. That holds for a public holiday for the whole of a State or Territory. It doesn't hold for a local holiday, or for a day that isn't settled. A sentence on the second of those pages could also be read as saying that the later of two dates is the one to go by, and it is the first. The tables were right, and no date has moved.
+
 ## The latest changes
 
 {{every-page}}

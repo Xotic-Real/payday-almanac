@@ -754,8 +754,8 @@ fn is_numeric_cell(cell: &str) -> bool {
 /// A cell with more text than this may wrap onto more lines; shorter cells stay on one line.
 const SHORT_CELL: usize = 28;
 
-/// The longest part of a cell that is kept on one line when the cell wraps. A date fits.
-const LONGEST_WHOLE: usize = 15;
+/// The longest part of a cell that is kept on one line when the cell wraps. A date fits, with a bracket after it.
+const LONGEST_WHOLE: usize = 16;
 
 /// Whether a part of a cell is a short date, such as `Thu 24 Dec 2026` or `24 Dec?,`. Nothing else has to
 /// stay on one line, and anything that does makes a table wider.
@@ -826,12 +826,12 @@ fn alert_label(kind: &str) -> &'static str {
     }
 }
 
-/// The HTML of a table's cell that may wrap. The short parts of a list stay whole: `Thu 24 Dec 2026 or Tue 29
-/// Dec 2026` breaks before or after the `or`, and not inside a date.
+/// The HTML of a table's cell that may wrap. The short parts of a list stay whole: `Thu 24 Dec 2026 (maybe Tue 29
+/// Dec 2026)` breaks before or after the `(maybe`, and not inside a date.
 fn cell_html(text: &str, links: &Links) -> String {
     // Only in plain words, where no part can end inside a link or a piece of code.
     for c in text.chars() {
-        if !c.is_ascii_alphanumeric() && c != ' ' && c != ',' && c != '?' {
+        if !c.is_ascii_alphanumeric() && c != ' ' && c != ',' && c != '?' && c != '(' && c != ')' {
             return inline_html(text, links);
         }
     }
@@ -840,7 +840,7 @@ fn cell_html(text: &str, links: &Links) -> String {
     let words: Vec<&str> = text.split(' ').collect();
     let mut i = 0;
     while i < words.len() {
-        let joins = words[i] == "or" || words[i] == "and";
+        let joins = words[i] == "or" || words[i] == "and" || words[i] == "(maybe";
         if !joins {
             part.push(words[i]);
         }
@@ -1344,6 +1344,11 @@ mod tests {
             cell_html("Thu 24 Dec 2026 or Tue 29 Dec 2026", &links),
             "<span class=\"nb\">Thu 24 Dec 2026</span> or <span class=\"nb\">Tue 29 Dec 2026</span>"
         );
+        assert_eq!(
+            cell_html("Thu 24 Dec 2026 (maybe Tue 29 Dec 2026)", &links),
+            "<span class=\"nb\">Thu 24 Dec 2026</span> (maybe <span class=\"nb\">Tue 29 Dec 2026)</span>"
+        );
+        assert_eq!(cell_html("Picnic Day (NT)", &links), "Picnic Day (NT)");
         assert_eq!(cell_html("24 Dec?, 25 Dec", &links), "<span class=\"nb\">24 Dec?,</span> <span class=\"nb\">25 Dec</span>");
         // One word needs nothing, a sentence may break anywhere, and a cell with markup in it is left alone.
         assert_eq!(cell_html("No", &links), "No");

@@ -10,6 +10,8 @@ order: 40
 ---
 {{monthly-paydays $YEAR}}
 
+The dates that super is due on are in other tables: [by payday](/paydays/), for monthly pay on the 15th or the last day, and [by month](/due-dates/), for any day.
+
 ## How to read the table
 
 Find the day of the month that you pay on. The two columns list the months in which that day is a Saturday or a Sunday. In all the other months it is a weekday.

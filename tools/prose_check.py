@@ -13,7 +13,8 @@ this script reads every page's source, takes out the placeholders and the code, 
   - should and must, which tell the reader what to do. The site gives dates and leaves the doing to
     the reader. A quotation, on a line that starts with >, may use them;
   - safe, on time, late and compliant, which judge a payment. The site says which date a count ends on,
-    and never that paying by it is enough. A quotation may use these too.
+    and never that paying by it is enough. A quotation may use these too, and so may the one question that
+    readers ask in these words: what happens if super is paid late.
 
 A day and a month with no year, such as 1 July, is allowed: that is how a rule is stated.
 
@@ -45,6 +46,8 @@ STALE = re.compile(
 )
 ORDERS = re.compile(r"\b(should|must)\b", re.IGNORECASE)
 VERDICTS = re.compile(r"\b(safe|safely|on time|in time|late|lateness|compliant|compliance|complies|comply)\b", re.IGNORECASE)
+# The question that has a page of its own.
+ASKED = re.compile(r"\b(?:if|when) super is paid late\b", re.IGNORECASE)
 # A promise about someone else's servers. The site says what it sets and runs, and that its host keeps logs.
 TRACKING = re.compile(r"\b(no tracking|tracking-free|tracker-free|doesn't track|don't track|never tracks?)\b", re.IGNORECASE)
 # The start of an HTML tag, or a picture.
@@ -89,7 +92,7 @@ def problems_of(name, text):
         if not line.startswith(">"):
             for found in ORDERS.findall(prose):
                 problems.append(f"{name}:{number}: {found!r} tells the reader what to do; say what the rule or the source says")
-            for found in VERDICTS.findall(prose):
+            for found in VERDICTS.findall(ASKED.sub(" ", prose)):
                 problems.append(f"{name}:{number}: {found!r} judges a payment; give the date and what it is the date of")
     return problems
 
@@ -97,7 +100,7 @@ def problems_of(name, text):
 def self_test():
     """The check has to catch what it says it catches, or a pass would mean nothing."""
     caught = problems_of("test", "Due on 15 July 2026.\nFrom July 2026 on.\nSee 2026-07-15.\nIt is due tomorrow.\nYou must pay.\nThe earlier date is safe.\nPaid on time.\nA late payment.\nNo tracking here.\nA count of business days.\n")
-    kept = problems_of("test", "---\ntitle: A page\nsource: a-key\n---\nFrom {{rule-start}} on.\nThe year starts on 1 July.\n`15 July 2026`\n[x](/due-dates/2026-07/)\nupdated: 2026-12-23\n> Employers must pay on time.\nThe latest date and the later one.\nunchecked: the 2026-07-06 example\nA business day is named by its source.\n")
+    kept = problems_of("test", "---\ntitle: A page\nsource: a-key\n---\nFrom {{rule-start}} on.\nThe year starts on 1 July.\n`15 July 2026`\n[x](/due-dates/2026-07/)\nupdated: 2026-12-23\n> Employers must pay on time.\nThe latest date and the later one.\nWhat happens if super is paid late?\nunchecked: the 2026-07-06 example\nA business day is named by its source.\n")
     if len(caught) != 10 or kept:
         sys.exit(f"this script is broken: it caught {caught} and refused {kept}")
     for date in ("Fri 5 Mar 2027", "Friday 5th March, 2027", "March 5, 2027", "Friday 5 March", "Friday, March 5th", "Mar 2027", "5/3/2027"):

@@ -370,6 +370,8 @@ def check_calendar(name, text, base, home, problems):
         identity = r"not-a-business-day-(\d{4}-\d{2}-\d{2})"
     else:
         about = f"The day by which super has to be in each employee's fund, for a payday every {'second ' * bool(start)}{weekday.capitalize()}{f' counting from {day(start)}' if start else ''}."
+        if kind == "monthly":
+            about = f"The day by which super has to be in each employee's fund, for a payday on the {rest.replace('-', ' ')} of each month."
         identity = r"payday-(\d{4}-\d{2}-\d{2})-due-7|ends-(\d{4}-\d{2}-\d{2})"
     wanted = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:-//{home}//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"]
     if lines[:5] != wanted or first != 7 or not lines[5].startswith("X-WR-CALNAME:") or not re.fullmatch(f"X-WR-CALDESC:{about} From {re.escape(base)}\\.", lines[6].replace("\\", "")) or lines[-2:] != ["END:VCALENDAR", ""]:

@@ -32,7 +32,7 @@ related: /payday-super/due-date/
 
 Western Australia moves three of its holidays in 2028. Its Labour Day goes to the second Monday in March, its King's Birthday to the second Monday in June, and Western Australia Day from June to November. So {{day 2028-03-06}} and {{day 2028-06-05}}, which would have been holidays there under the old rules, are business days. A calendar or a payroll program that hasn't caught up may still skip them, and give a date after the right one.
 
-A day marked "Not settled" is one that the Act and the lists don't settle: some places in the State keep the holiday on another day, or it covers the evening only, or the State hasn't listed it yet. The tables of due dates give two dates wherever a count passes one, and the first of them is the one to go by. [What these days are](/payday-super/business-day/#days-that-aren-t-settled).
+A day marked "Not settled" is one that the Act and the lists don't settle: some places in the State keep the holiday on another day, or it covers the evening only, or the State hasn't listed it yet. The tables of due dates have a second date in brackets wherever a count passes one, and the first is the one to go by. [What these days are](/payday-super/business-day/#days-that-aren-t-settled).
 
 The same days are in [a calendar file](/calendars/non-business-days.ics) to lay over your own calendar, and in files of data: [CSV](/data/non-business-days.csv), [JSON](/data/non-business-days.json).
 

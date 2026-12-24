@@ -95,7 +95,7 @@ def check_ends(rule, rows, count, say):
             say(f"a row beside '{cell}' doesn't start with a day")
             continue
         first, last = rule.both(payday, count)
-        wanted = short(first) if first == last else f"{short(first)} or {short(last)}"
+        wanted = short(first) if first == last else f"{short(first)} (maybe {short(last)})"
         if cell != wanted:
             say(f"payday {payday}, {count} business days: the page has '{cell}', this script '{wanted}'")
     return paydays
@@ -186,7 +186,7 @@ def spans(days):
 def check_summary(rule, days, text, say):
     """What a month's page says of its public holidays, word for word: at the end of its first lines, and in
     the paragraph under its table. They say which paydays get a later date from which settled holidays, and
-    which get two dates from which days that aren't settled."""
+    which get a second date from which days that aren't settled."""
     later, double, behind, unsettled = [], [], set(), set()
     for payday in days:
         first, last = rule.both(payday, 7)
@@ -215,10 +215,12 @@ def check_summary(rule, days, text, say):
             named.append(f"{day.strftime('%A')} {day.day} {day.strftime('%B')}{year}{name}")
         parts.append(f"The public holiday{'' if one else 's'} on {words(named)} make{'s' if one else ''} the date later for {number(later)} of these {len(days)} paydays: {spans(later)}.")
     if double:
+        one = len(double) == 1
+        top += f" The payday{'' if one else 's'} of {spans(double)} {'has' if one else 'have'} a second date in brackets, and the first is the one to go by."
         whole = f"the {len(days)}" if later else f"these {len(days)} paydays"
         names = ["; ".join(rule.named(day)) for day in sorted(unsettled)]
         either = " or ".join([", ".join(names[:-1]), names[-1]] if len(names) > 1 else names)
-        parts.append(f"For {number(double)} of {whole}, {spans(double)}, the table gives two dates, because the count passes a day that isn't settled as a holiday: {either}.")
+        parts.append(f"For {number(double)} of {whole}, {spans(double)}, the table has a second date in brackets, because the count passes a day that isn't settled as a holiday: {either}.")
     if not later:
         parts.append("No public holiday changes the date for the others." if double else f"No public holiday changes the date for any of these {len(days)} paydays.")
     lines = text.splitlines()
@@ -230,16 +232,16 @@ def check_summary(rule, days, text, say):
 
 
 def check_double(found, text, wanted_always, say):
-    """A page with a row that has two dates says what they mean, once, above the first table that has one. In
-    a table that marks the days that aren't settled, it says what the mark is."""
-    opening = "Where a row has two dates, the count passes a day that isn't settled as a holiday"
+    """A page with a row that has two dates says which to go by and what they mean, once, above the first table
+    that has one. In a table that marks the days that aren't settled, it says what the mark is."""
+    opening = "Where a row has a second date in brackets, the first is the one to go by. The count passes a day that isn't settled as a holiday"
     lines = [line for line in text.splitlines() if line.startswith(opening)]
-    double = [table for table in found if table[0] in (DUE, TWENTY) and any(" or " in row[1] for row in table[1:])]
+    double = [table for table in found if table[0] in (DUE, TWENTY) and any(" (maybe " in row[1] for row in table[1:])]
     if not double:
         if lines and not wanted_always:
             say("it explains two dates, and no row has two")
         return
-    wanted = opening + (", marked with a question mark." if double[0][0] == DUE else ". The list above says which days those are.")
+    wanted = opening + (", marked with a question mark in the last column." if double[0][0] == DUE else ". The list above says which days those are.")
     wanted += " If the fund has the money by the first date, it doesn't matter how that day is settled. The second date is right only if every such day in the count turns out not to be a business day, so don't rely on it. What these days are."
     if [as_read(line) for line in lines] != [wanted]:
         say(f"it has a row with two dates, and explains it with {lines}, not with '{wanted}'")
@@ -331,7 +333,7 @@ def check_words(name, text, rule, say):
     # The lists of months and of weekdays, a line for each year.
     for year, line in re.findall(r"^- \*\*(\d{4}(?:-\d\d)?):\*\* (.+)$", text, re.M):
         for shown, address in re.findall(r"\[([A-Z][a-z]+)\]\((\S+)\)", line):
-            wanted = f"/paydays/{shown.lower()}-{year}/" if shown in WEEKDAYS else f"/due-dates/{datetime.datetime.strptime(f'{shown} {year}', '%B %Y').strftime('%Y-%m')}/"
+            wanted = f"/paydays/{shown.lower()}-{year}/" if shown in WEEKDAYS + ["Monthly"] else f"/due-dates/{datetime.datetime.strptime(f'{shown} {year}', '%B %Y').strftime('%Y-%m')}/"
             if not address.endswith(wanted):
                 say(f"'{shown}' of {year} leads to {address}, and should lead to {wanted}")
     if name.startswith("due-dates/"):
@@ -387,13 +389,57 @@ def check_month_page(first, months, text, say):
         say(f"its last line of links should be '{wanted}'")
 
 
+def every_payday(name):
+    """The paydays of a weekday's page: each of that weekday in its financial year."""
+    weekday, _, year = name.removeprefix("paydays/").partition("-")
+    first, last = financial_year(year)
+    return [day for day in (first + ONE_DAY * i for i in range((last - first).days + 1)) if day.strftime("%A").lower() == weekday]
+
+
+def check_years(name, rule, text, say):
+    """A page for one financial year leads to the same page for the year before and the year after, if the tables
+    have it, and says which paydays are there."""
+    start, year = name[:-7], name[-7:]
+    first, last = financial_year(year)
+    wanted = []
+    for words_before, day in (("up to", first - ONE_DAY), ("from", last + ONE_DAY)):
+        begins = day.year if day.month > 6 else day.year - 1
+        other = f"{begins}-{(begins + 1) % 100:02d}"
+        span = financial_year(other)
+        if rule.first <= span[0] and span[1] <= rule.last:
+            wanted.append(f"Paydays {words_before} {long_date(day)} are on [the page for {other}](/{start}{other}/).")
+    lines = re.findall(r"^Paydays (?:up to|from) .+$", re.sub(r"\(https?://[^/)]+(?:/[^/)]+)?/paydays/", "(/paydays/", text), re.M)
+    if lines != [" ".join(wanted)]:
+        say(f"it leads to the other years with {lines}, and should with '{' '.join(wanted)}'")
+
+
+def check_monthly_page(name, found, text, say):
+    """The page for monthly pay has the 15th of each month of its year, then the last day of each, and the
+    calendar file for each."""
+    first, last = financial_year(name.removeprefix("paydays/monthly-"))
+    days = [first + ONE_DAY * i for i in range((last - first).days + 1)]
+    wanted = [[day for day in days if day.day == 15], [day for day in days if (day + ONE_DAY).day == 1]]
+    printed = [[day_of(row[0]) for row in table[1:]] for table in found if table[0] == DUE]
+    if printed != wanted or [len(paydays) for paydays in wanted] != [12, 12]:
+        say(f"its tables should have the 15th and then the last day of each of the 12 months, and they have {[len(paydays) for paydays in printed]} paydays")
+    places = [text.find(f"\n## {heading}\n") for heading in ("Paid on the 15th", "Paid on the last day of the month", "Paydays with another date")]
+    if -1 in places or places != sorted(places) or [text[a:b].count("\n| Payday |") for a, b in zip(places, places[1:])] != [1, 1]:
+        say("each of its two tables should stand under the heading that says which day it is for")
+    if re.findall(r"Pay on (.+?) and the fund has to have it by ", text.partition("\n\n")[2].partition("\n\n")[0]) != [full(paydays[0]) for paydays in wanted]:
+        say(f"its first lines should have {full(wanted[0][0])} and {full(wanted[1][0])} as the examples")
+
+
 def check_payday_page(name, found, text, say):
     """A weekday's page has the paydays of its own weekday: every one, then each of the two cycles, with how
-    many there are and the calendar file for each."""
+    many there are and the calendar file for each. A line of links leads to the first payday of each month."""
     weekday, _, year = name.removeprefix("paydays/").partition("-")
     index = [day.lower() for day in WEEKDAYS].index(weekday)
     first, last = financial_year(year)
-    every = [first + ONE_DAY * i for i in range((last - first).days + 1) if (first + ONE_DAY * i).weekday() == index]
+    every = every_payday(name)
+    months = [day for before, day in zip([None] + every, every) if not before or before.month != day.month]
+    jumps = "Go to " + " · ".join(f"[{day.strftime('%B')}](/{name}/#payday-{day.isoformat()})" for day in months) + "."
+    if re.findall(r"^Go to .+$", re.sub(r"\(https?://[^/)]+(?:/[^/)]+)?/paydays/", "(/paydays/", text), re.M) != [jumps]:
+        say(f"its line of links to each month should be '{jumps}'")
     cycles = [cycle_in(index, phase, first, last) for phase in (1, 2)]
     printed = [[day_of(row[0]) for row in table[1:]] for table in found if table[0] == DUE]
     if printed != [every] + cycles:
@@ -440,8 +486,8 @@ class Reader(html.parser.HTMLParser):
 
 
 def check_html(path, twins, days, say):
-    """The HTML page has its twin's tables, cell for cell, and each payday of a month has a row of its own
-    name in one of them."""
+    """The HTML page has its twin's tables, cell for cell, and each payday of a month's page or of a weekday's
+    has a row of its own name in one of them."""
     page = Reader(path.with_suffix(".html").read_text())
     bare = lambda cell: re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", cell).replace("\\", "").replace("`", "").replace("*", "").strip()
     if [[[cell.strip() for cell in row] for row in table] for table in page.tables] != [[[bare(cell) for cell in row] for row in table] for table in twins]:
@@ -556,7 +602,12 @@ def main():
             check_month_page(first, months, text, say)
         found = tables(text)
         if name.startswith("paydays/"):
+            check_years(name, rule, text, say)
+        if name.startswith("paydays/monthly-"):
+            check_monthly_page(name, found, text, say)
+        elif name.startswith("paydays/"):
             check_payday_page(name, found, text, say)
+            days = every_payday(name)
         check_html(path, found, days, say)
         check_double(found, text, name.startswith("paydays/"), say)
         if month and [table[0] for table in found] != [DUE, TWENTY]:

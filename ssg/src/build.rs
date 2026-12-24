@@ -904,14 +904,21 @@ fn mark(page: &Page, blocks: &[Block], derived: &[bool]) -> String {
     sha256::hex(&sha256::digest(text.as_bytes()))
 }
 
+/// The names that a page's own parts have: its headings, and the rows of a table that names them.
 fn heading_ids(blocks: &[Block]) -> Vec<String> {
-    let mut ids: Vec<String> = Vec::new();
+    let mut found: Vec<String> = Vec::new();
     for block in blocks {
-        if let Block::Heading { level: _, text: _, id } = block {
-            ids.push(id.clone());
+        match block {
+            Block::Heading { level: _, text: _, id } => found.push(id.clone()),
+            Block::Table { header: _, rows: _, ids } => {
+                for id in ids {
+                    found.push(id.clone());
+                }
+            }
+            _ => {}
         }
     }
-    ids
+    found
 }
 
 /// The ids that the page's frame has, which a link may point at and a heading may not reuse.

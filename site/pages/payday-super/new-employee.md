@@ -1,8 +1,8 @@
 ---
 title: When is super due for a new employee? 20 business days for the first contribution
 short_title: A new employee's first super
-description: The first super contribution for a new employee has 20 business days after payday, not 7. Which contributions count as a first one, and the last day for the paydays that follow it.
-answer: The first contribution to a fund after an employee starts has to be received by the end of the 20th business day after payday. Super for a later payday is due on that same day if its own 7 business days end sooner. Otherwise its own 7 business days apply.
+description: The first super contribution for a new employee, or after a change of fund, has 20 business days after payday, not 7. Which contributions count as a first one, and the last day for later paydays.
+answer: The first contribution to a fund after an employee starts has to be received by the end of the 20th business day after payday. Super for a later payday is due on that same day if its own 7 business days end sooner. Otherwise its own 7 business days apply. The same goes for an employee who comes back, or whose super moves to a different fund.
 order: 2
 updated: auto
 applies: paydays from {{rule-start}}

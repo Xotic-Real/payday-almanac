@@ -178,6 +178,8 @@ OPEN = (
     "May not be a business day for super: ",
     "It isn't settled whether this holiday takes today out of a count of business days. A count that treats today as a business day ends no later than one that doesn't.",
 )
+# The calendar files for monthly pay, by name, and which day of a month each is for.
+MONTHLY = {"monthly-15th": "15th", "monthly-last-day": "last day"}
 # The last event of a calendar file.
 ENDS = (
     "This calendar has no more super due dates",
@@ -311,6 +313,7 @@ def main():
     for day in (first + ONE_DAY * i for i in range(14)):
         weekday = day.strftime("%A").lower()
         wanted |= {f"weekly-{weekday}", f"fortnightly-{weekday}-from-{day}"}
+    wanted |= set(MONTHLY)
     names = {path.stem for path in (built / "calendars").glob("*")}
     if names != wanted:
         problems.append(f"the calendar files should have {sorted(wanted - names)}, and shouldn't have {sorted(names - wanted)}")
@@ -329,6 +332,8 @@ def main():
         title = "Days that are not business days for Payday Super" if path.stem == "non-business-days" else f"Super due dates: paid {kind} on {weekday.capitalize()}s"
         if anchor:
             title += f" from {datetime.date.fromisoformat(anchor).strftime('%-d %B %Y')}"
+        if path.stem in MONTHLY:
+            title = f"Super due dates: paid on the {MONTHLY[path.stem]} of each month"
         if str(calendar["X-WR-CALNAME"]) != title:
             problems.append(f"{path.name}: it is called '{calendar['X-WR-CALNAME']}', and should be '{title}'")
         if path.name == "non-business-days.ics":
@@ -371,6 +376,16 @@ def main():
             if not str(event["URL"]).endswith(f"/{payday.strftime('%Y-%m')}/#payday-{payday}"):
                 problems.append(f"{path.name}: payday {payday}: its link is {event['URL']}")
         name = path.stem
+        if name in MONTHLY:
+            # Every such day that the tables cover, and then the first that they don't.
+            days = [first + ONE_DAY * i for i in range((last - first).days + 63)]
+            on = [day for day in days if (day.day == 15 if name == "monthly-15th" else (day + ONE_DAY).day == 1)]
+            after = [day for day in on if day > last][0]
+            if paydays != [day for day in on if day <= last]:
+                problems.append(f"{path.name}: its paydays aren't each {MONTHLY[name]} of a month from {first} to {last}")
+            if ends != [(after, ENDS[0], ENDS[1].format(after.strftime("%A %-d %B %Y")))]:
+                problems.append(f"{path.name}: it says that it ends on {ends}, and its first payday without a date is {after}")
+            continue
         step = 7 if name.startswith("weekly-") else 14
         weekday = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].index(name.split("-")[1])
         if any(p.weekday() != weekday for p in paydays):

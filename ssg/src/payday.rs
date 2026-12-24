@@ -318,13 +318,14 @@ fn skipped_days(calendar: &Calendar, skipped: &[Date]) -> String {
     parts.join(", ")
 }
 
-/// A due date for a table's cell. When it isn't settled, both dates are given, the earlier one first. What
-/// the later one depends on is said above the table, and marked in the column beside.
+/// A due date for a table's cell. When it isn't settled, the later date stands in brackets after the earlier
+/// one, so that a row which is read alone still gives the date to go by. What the later one depends on is said
+/// above the table, and marked in the column beside.
 fn due_words(due: &Due) -> String {
     if due.is_settled() {
         return due.earliest.short();
     }
-    format!("{} or {}", due.earliest.short(), due.latest.short())
+    format!("{} (maybe {})", due.earliest.short(), due.latest.short())
 }
 
 /// The first and last days of a financial year, which runs from 1 July to 30 June. `2026-27` is the year
@@ -547,7 +548,7 @@ pub fn summary(calendar: &Calendar, days: &[Date]) -> Result<String, String> {
             text.push(' ');
         }
         text.push_str(&format!(
-            "For {} of {whole}, {}, the table gives two dates, because the count passes a day that isn't settled as a holiday: {}.",
+            "For {} of {whole}, {}, the table has a second date in brackets, because the count passes a day that isn't settled as a holiday: {}.",
             count(found.double.len()),
             runs(&found.double),
             join_with(&found.open, " or ")
@@ -559,23 +560,27 @@ pub fn summary(calendar: &Calendar, days: &[Date]) -> Result<String, String> {
     Ok(text)
 }
 
-/// A sentence for a page's first lines, which are often read alone: which of the paydays given have a later
-/// date because of a holiday. It is empty when none has.
+/// Sentences for a page's first lines, which are often read alone: which of the paydays given have a later
+/// date because of a holiday, and which have a second date. There are none when no payday has either.
 pub fn later_sentence(calendar: &Calendar, days: &[Date]) -> Result<String, String> {
     let found = effect(calendar, days)?;
-    if found.later.is_empty() {
-        return Ok(String::new());
+    let mut text = String::new();
+    if !found.later.is_empty() {
+        let paydays = if found.later.len() == 1 { "payday" } else { "paydays" };
+        let holidays = if found.behind.len() == 1 { "A public holiday makes" } else { "Public holidays make" };
+        text.push_str(&format!(" {holidays} the date later for the {paydays} of {}.", runs(&found.later)));
     }
-    let paydays = if found.later.len() == 1 { "payday" } else { "paydays" };
-    let holidays = if found.behind.len() == 1 { "A public holiday makes" } else { "Public holidays make" };
-    Ok(format!(" {holidays} the date later for the {paydays} of {}.", runs(&found.later)))
+    if !found.double.is_empty() {
+        let (paydays, have) = if found.double.len() == 1 { ("payday", "has") } else { ("paydays", "have") };
+        text.push_str(&format!(" The {paydays} of {} {have} a second date in brackets, and the first is the one to go by.", runs(&found.double)));
+    }
+    Ok(text)
 }
 
-/// What a reader needs beside a table in which a row can have two dates. It says which of them to go by,
-/// because a row can't.
+/// What a reader needs beside a table in which a row can have two dates. It says first which of them to go by.
 pub fn two_dates(marked: bool) -> String {
-    let which = if marked { ", marked with a question mark." } else { ". The list above says which days those are." };
-    format!("Where a row has two dates, the count passes a day that isn't settled as a holiday{which} If the fund has the money by the first date, it doesn't matter how that day is settled. The second date is right only if every such day in the count turns out not to be a business day, so don't rely on it. [What these days are](/payday-super/business-day/#days-that-aren-t-settled).")
+    let which = if marked { ", marked with a question mark in the last column." } else { ". The list above says which days those are." };
+    format!("Where a row has a second date in brackets, the first is the one to go by. The count passes a day that isn't settled as a holiday{which} If the fund has the money by the first date, it doesn't matter how that day is settled. The second date is right only if every such day in the count turns out not to be a business day, so don't rely on it. [What these days are](/payday-super/business-day/#days-that-aren-t-settled).")
 }
 
 /// Whether any of the paydays given has two dates in the count given.
@@ -757,6 +762,29 @@ pub fn cycle(anchor: Date, step: u32, first: Date, last: Date) -> Vec<Date> {
     days
 }
 
+/// The paydays of monthly pay from `first` to `last`: the same day of each month, or the last day of each when
+/// `day` is 0. Every month has a 28th, and no later day is in every month.
+pub fn monthly(day: u32, first: Date, last: Date) -> Vec<Date> {
+    let mut days: Vec<Date> = Vec::new();
+    let mut year = first.year;
+    let mut month = first.month;
+    loop {
+        let on = Date { year, month, day: if day == 0 { date::days_in_month(year, month) } else { day } };
+        if last.is_before(&on) {
+            break;
+        }
+        if !on.is_before(&first) {
+            days.push(on);
+        }
+        month += 1;
+        if month == 13 {
+            month = 1;
+            year += 1;
+        }
+    }
+    days
+}
+
 /// A calendar file of due dates for the paydays given: one all-day event on each due date.
 ///
 /// `next` is the cycle's first payday that the tables don't reach. An event on it says so, because a
@@ -867,7 +895,7 @@ mod tests {
         // takes the whole day out, and then it is Tuesday the 29th.
         let tuesday = due(&calendar, d("2026-12-15"), STANDARD).unwrap();
         assert_eq!((tuesday.earliest, tuesday.latest), (d("2026-12-24"), d("2026-12-29")));
-        assert_eq!(due_words(&tuesday), "Thu 24 Dec 2026 or Tue 29 Dec 2026");
+        assert_eq!(due_words(&tuesday), "Thu 24 Dec 2026 (maybe Tue 29 Dec 2026)");
         assert_eq!(skipped_days(&calendar, &tuesday.skipped), "24 Dec?, 25 Dec, 28 Dec");
         assert_eq!(holiday_names(&calendar, d("2026-12-24")), "Christmas Eve (NT, QLD and SA, part of the day, not settled)");
         let days = non_business_days(&calendar, d("2026-12-21"), d("2026-12-31"));
@@ -901,7 +929,7 @@ mod tests {
         let calendar = evenings(Some(("unlisted", "unlisted")));
         let torn = due(&calendar, d("2026-12-16"), STANDARD).unwrap();
         assert_eq!((torn.earliest, torn.latest), (d("2026-12-25"), d("2026-12-29")));
-        assert_eq!(due_words(&torn), "Fri 25 Dec 2026 or Tue 29 Dec 2026");
+        assert_eq!(due_words(&torn), "Fri 25 Dec 2026 (maybe Tue 29 Dec 2026)");
         assert_eq!(skipped_days(&calendar, &torn.skipped), "25 Dec?, 28 Dec?");
         assert_eq!(holiday_names(&calendar, d("2026-12-25")), "Christmas Day, not in the Tax Office's table");
     }
@@ -935,7 +963,7 @@ mod tests {
         // A count that crosses the disputed day has two answers, and the earlier one is first.
         let monday = due(&calendar, d("2027-01-04"), STANDARD).unwrap();
         assert_eq!((monday.earliest, monday.latest), (d("2027-01-13"), d("2027-01-14")));
-        assert_eq!(due_words(&monday), "Wed 13 Jan 2027 or Thu 14 Jan 2027");
+        assert_eq!(due_words(&monday), "Wed 13 Jan 2027 (maybe Thu 14 Jan 2027)");
         let extended = due(&calendar, d("2027-01-04"), EXTENDED).unwrap();
         // 20 business days from Mon 4 Jan with the 20th and 26th out: Wed 3 Feb, or Thu 4 Feb.
         assert_eq!((extended.earliest, extended.latest), (d("2027-02-03"), d("2027-02-04")));
@@ -1052,14 +1080,18 @@ mod tests {
         // The 20th has a name in the Territory and another in two States, so it has none in the sentence.
         assert_eq!(
             summary(&calendar, &days).unwrap(),
-            "The public holidays on Wednesday 20 January and Tuesday 26 January 2027 (Australia Day) make the date later for 15 of these 26 paydays: 11 to 25 January. For 9 of the 26, 4 to 12 January, the table gives two dates, because the count passes a day that isn't settled as a holiday: A Cup Day (VIC)."
+            "The public holidays on Wednesday 20 January and Tuesday 26 January 2027 (Australia Day) make the date later for 15 of these 26 paydays: 11 to 25 January. For 9 of the 26, 4 to 12 January, the table has a second date in brackets, because the count passes a day that isn't settled as a holiday: A Cup Day (VIC)."
         );
-        assert_eq!(later_sentence(&calendar, &days).unwrap(), " Public holidays make the date later for the paydays of 11 to 25 January.");
+        assert_eq!(
+            later_sentence(&calendar, &days).unwrap(),
+            " Public holidays make the date later for the paydays of 11 to 25 January. The paydays of 4 to 12 January have a second date in brackets, and the first is the one to go by."
+        );
+        assert_eq!(later_sentence(&calendar, &days[..1]).unwrap(), " The payday of 4 January has a second date in brackets, and the first is the one to go by.");
         assert_eq!(summary(&calendar, &days[22..]).unwrap(), "No public holiday changes the date for any of these 4 paydays.");
         assert_eq!(later_sentence(&calendar, &days[22..]).unwrap(), "");
         assert_eq!(
             summary(&calendar, &days[..7]).unwrap(),
-            "For 7 of these 7 paydays, 4 to 10 January, the table gives two dates, because the count passes a day that isn't settled as a holiday: A Cup Day (VIC). No public holiday changes the date for the others."
+            "For 7 of these 7 paydays, 4 to 10 January, the table has a second date in brackets, because the count passes a day that isn't settled as a holiday: A Cup Day (VIC). No public holiday changes the date for the others."
         );
         assert_eq!(summary(&calendar, &days[18..22]).unwrap(), "The public holiday on Tuesday 26 January 2027 (Australia Day) makes the date later for 4 of these 4 paydays: 22 to 25 January.");
         assert_eq!(summary(&calendar, &days[21..]).unwrap(), "The public holiday on Tuesday 26 January 2027 (Australia Day) makes the date later for one of these 5 paydays: 25 January.");
@@ -1093,6 +1125,18 @@ mod tests {
         assert_eq!(days.len(), 4);
         assert_eq!(days[1], (d("2027-01-13"), String::from("A Cup Day (VIC, not settled)"), false));
         assert_eq!(days[3], (d("2027-01-26"), String::from("Australia Day"), true));
+    }
+
+    #[test]
+    fn monthly_paydays() {
+        let on = |day: u32| monthly(day, d("2027-07-01"), d("2028-06-30"));
+        assert_eq!((on(15).len(), on(15)[0], on(15)[11]), (12, d("2027-07-15"), d("2028-06-15")));
+        // The last day of a month is the 28th to the 31st, and 2028 has a 29 February.
+        assert_eq!((on(0).len(), on(0)[0], on(0)[4], on(0)[7], on(0)[11]), (12, d("2027-07-31"), d("2027-11-30"), d("2028-02-29"), d("2028-06-30")));
+        // Only the days inside the span, whichever day of a month it starts and ends on.
+        assert_eq!(monthly(15, d("2027-01-16"), d("2027-03-15")), vec![d("2027-02-15"), d("2027-03-15")]);
+        assert_eq!(monthly(0, d("2027-01-31"), d("2027-02-27")), vec![d("2027-01-31")]);
+        assert!(monthly(1, d("2027-01-02"), d("2027-01-31")).is_empty());
     }
 
     #[test]

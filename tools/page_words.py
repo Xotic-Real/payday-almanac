@@ -58,7 +58,8 @@ ONCE_READ = {
         "Under Payday Super, super has to be in the employee's fund within 7 business days after payday.",
         "The count of 7 business days starts the day after payday, and it skips Saturdays, Sundays and any day that is a public holiday for the whole of any State or Territory, wherever the employer is.",
         "The first contribution has 20 business days.",
-        "Payday Super started on 1 July 2026.",
+        "Payday Super started on 1 July 2026. Before that, super was worked out for each quarter. Since then every payday has its own due date, and it is the day for the money to arrive in the fund, not the day to send it.",
+        "What happens if super is paid late? The employer has to pay the super guarantee charge.",
         "A public holiday for the whole of any State or Territory isn't one, even if you are open.",
     ],
     "payday-super": ["Super has to be in the employee's fund within 7 business days after payday."],
@@ -75,12 +76,34 @@ ONCE_READ = {
         "The first contribution to a fund for an employee, after they start, come back or change funds, has 20 business days.",
         "A bonus, back pay or some other payments outside the usual pay run have until 7 business days after the employee's next regular payday.",
         "If its own 7 business days end first, it has until the end of that longer period.",
-        "Where there are two dates, only the second is certain to be the end of the period.",
+        "That is 7 business days, not 7 days. The last day is at least 9 days after payday, because every count passes a weekend, and later when it passes a public holiday.",
+        "Super doesn't have to be paid on the same day as wages, but it can be.",
+        "When payday is a Saturday, a Sunday or a public holiday for the whole of a State or Territory, the last day is the same as for the business day before it, since either way the count starts on the next business day.",
+        "Paying the day before one of those can bring the last day forward by a business day.",
+        "This site gives no date to send by.",
+        "Where a second date follows in brackets, super that arrives after the first may still be inside the period, and super that arrives after the second isn't.",
+    ],
+    "payday-super/late": [
+        "# What happens if super is paid late under Payday Super?",
+        " · Applies to: paydays from 1 July 2026 · ",
+        "If the fund doesn't have all the super for a payday by its due date, the employer has to pay the super guarantee charge for that payday. The charge grows each day that something is missing. Missing super that the fund receives before the Tax Office works out the charge makes it smaller. A payment that the fund sends back doesn't count, and sending it again gets no extra time.",
+        "That period ends 7 business days after payday, or on a later day in four cases.",
+        "Contributions are applied in the order in which the fund receives them, and what has been applied to an earlier payday isn't there for a later one (sections 18C and 18D).",
+        "This is the super for that payday that the fund hasn't received by the day before the Tax Office makes its assessment.",
+        "This is an amount for each day on which something is still missing, at the general interest charge rate. It is worked out on everything that was missing at the end of the due date, even if part of it has arrived since, and on the earlier days' amounts, so it compounds (section 19A).",
+        "This is 60% of the first two together (section 19B). Regulations can reduce it.",
+        "if the employer didn't follow the rules on an employee's choice of fund.",
+        "It has to be in the approved form, and lodged before the day on which the assessment is made.",
+        "The charge is payable on that day (section 36). From then on, super that the fund receives doesn't make the charge for that payday smaller.",
+        "brings a penalty of 25% of it, or 50% if the employer had such a penalty in the 24 months before (section 59C).",
+        "None of the longer periods in section 18C(2) is for a payment that a fund sends back, so the fund has to have the new payment by the last day that the first one had.",
+        "If the employee's super moves to a different fund instead, the first contribution to that fund has 20 business days after payday.",
+        "the missing super, the notional earnings and any choice loading. It usually goes to a super fund (sections 64A and 65). The uplift isn't part of it.",
     ],
     "payday-super/new-employee": [
         "# When is super due for a new employee? 20 business days for the first contribution",
         " · Applies to: paydays from 1 July 2026 · ",
-        "The first contribution to a fund after an employee starts has to be received by the end of the 20th business day after payday. Super for a later payday is due on that same day if its own 7 business days end sooner. Otherwise its own 7 business days apply.",
+        "The first contribution to a fund after an employee starts has to be received by the end of the 20th business day after payday. Super for a later payday is due on that same day if its own 7 business days end sooner. Otherwise its own 7 business days apply. The same goes for an employee who comes back, or whose super moves to a different fund.",
         "which ends on the 20th business day after payday.",
         "This site doesn't decide which one applies to a payment.",
     ],
@@ -99,11 +122,12 @@ ONCE_READ = {
         "Another State's holiday never makes a due date earlier",
         "Saturday and Sunday are never business days.",
         "The first is the date if the day is a business day. The second is the date if no such day in the count is one.",
-        "The second date may turn out to be after the right one, so don't rely on it.",
+        "Wherever there is a second date, the first is the one to go by. If the fund has the money by the first date, it doesn't matter how the day is settled. The second date may turn out to be after the right one, so don't rely on it. That holds for each of these days",
     ],
     "payday-super/non-business-days": [
         'A Payday Super count skips each weekday marked "No" here, for every employer in Australia, because it is a public holiday for the whole of at least one State or Territory.',
         'The days marked "Not settled", such as Melbourne Cup Day and Christmas Eve, may or may not be skipped.',
+        "have a second date in brackets wherever a count passes one, and the first is the one to go by.",
     ],
 }
 
@@ -126,6 +150,14 @@ LINKS = {
     "The record of sources": "/sources/",
     "the About page": "/about/",
     "The privacy page": "/privacy/",
+    "What happens if super is paid late?": "/payday-super/late/",
+    "What if the fund sends the payment back?": "/payday-super/late/#if-the-fund-rejects-the-payment-or-sends-it-back",
+    "What to do if it didn't arrive": "/payday-super/late/#if-it-is-your-super",
+    "the first contribution to that fund": "/payday-super/new-employee/",
+    "When to send it": "/payday-super/due-date/#when-to-send-it",
+    "four cases": "/payday-super/due-date/#when-the-period-is-longer-than-7-business-days",
+    "Paid on the 15th of each month": "/calendars/monthly-15th.ics",
+    "Paid on the last day of each month": "/calendars/monthly-last-day.ics",
 }
 
 # Why rows of the table of holidays are marked "expected", in the words of the page that shows the table, and
@@ -164,11 +196,18 @@ MONTH = [
     "The count starts the day after payday. It skips Saturdays, Sundays and any day that is a public holiday for the whole of a State or Territory, wherever the employer is.",
     f"A bonus or back pay outside the usual pay run {BONUS}, if they are then paid on it.",
     "The first contribution to a fund for an employee has 20 business days after payday",
+    "A payday on a weekend, or on a public holiday for the whole of a State or Territory, has the same due date as the business day before it.",
 ]
 
 WEEKDAY = [
     "The second column is the last day for the money to be in the employee's fund, 7 business days after payday.",
     "The first contribution for a new employee has 20 business days.",
+]
+
+
+MONTHLY = [
+    "Monthly pay has the same rule as any other: super has to be in the fund within 7 business days after payday.",
+    "When the payday is a Saturday, a Sunday or a public holiday for the whole of a State or Territory, paying on the business day before it doesn't change the last day for the super. Before a local holiday, or a day with a question mark in these tables, it can.",
 ]
 
 
@@ -242,9 +281,11 @@ def for_page(name, rule, sourced):
         found = found + MONTH
     if name.startswith("paydays/"):
         found = found + WEEKDAY + from_table(rule)["paydays/"]
+    if name.startswith("paydays/monthly-"):
+        found = found + MONTHLY
     if sourced:
         found = found + [UNREAD]
     if name.startswith(("due-dates", "paydays", "payday-super")) or name == ".":
         # A page of due dates rests on the Act, whatever else it names, and on the table of holidays.
-        found = found + [ACT] + ([] if name in ("payday-super", "payday-super/non-business-days") else [TABLE])
+        found = found + [ACT] + ([] if name in ("payday-super", "payday-super/late", "payday-super/non-business-days") else [TABLE])
     return found

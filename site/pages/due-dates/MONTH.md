@@ -16,7 +16,7 @@ Find the day you pay on. The second column is the last day for the money to be i
 
 {{month-summary $MONTH}}
 
-The count starts the day after payday. It skips Saturdays, Sundays and any day that is a public holiday for the whole of a State or Territory, wherever the employer is. A payday on a weekend or a holiday has the same due date as the business day before it. [How the count works](/payday-super/due-date/).
+The count starts the day after payday. It skips Saturdays, Sundays and any day that is a public holiday for the whole of a State or Territory, wherever the employer is. A payday on a weekend, or on a public holiday for the whole of a State or Territory, has the same due date as the business day before it. [How the count works](/payday-super/due-date/).
 
 A bonus or back pay outside the usual pay run has until 7 business days after the employee's next regular payday, if they are then paid on it. If they have left, or that payday passes without a payment to them, count from the day that it is paid. [When super on a bonus, back pay or final pay is due](/payday-super/bonus-back-pay/).
 
@@ -39,6 +39,6 @@ The first contribution to a fund for an employee has 20 business days after payd
 ## Other ways to get these dates
 
 - [Every payday of {{month-year $MONTH}} as a CSV file](/data/payday-super-due-dates-{{month-year $MONTH}}.csv), or [as JSON](/data/payday-super-due-dates-{{month-year $MONTH}}.json).
-- [A table for your payday's weekday](/paydays/), with a calendar file of due dates.
+- [A table for your payday's weekday](/paydays/), or for monthly pay, with a calendar file of due dates.
 
 {{month-nav $MONTH}}
