@@ -1,0 +1,13 @@
+# This manifest exists only so that the same sources can be built and tested with rustc
+# during development. The shipped binary is built by the Rattle compiler (see tools/).
+[package]
+name = "ssg"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "ssg"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 2

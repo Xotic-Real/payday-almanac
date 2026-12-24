@@ -1,0 +1,20 @@
+Payday Almanac
+Copyright 2026 the Payday Almanac authors
+
+The program in bin/ is built from the source in ssg/ and is linked with the standard library of
+Rattle (https://github.com/anthropics/rattle), which is Copyright 2026 Anthropic PBC and licensed
+under the Apache License 2.0. That library's licence and notices, and the licences of the projects
+that it adapts, are in third_party/rattle/.
+
+The site quotes legislation and takes public holidays from government sources, which keep their own
+licences. The names and dates of the public holidays of Queensland and Victoria are from the lists of the
+State of Queensland and the State Government of Victoria, both under Creative Commons Attribution 4.0
+International, and are rearranged here into one table with those of the other States and Territories. Text of the Superannuation Guarantee (Administration) Act 1992, of the Treasury Laws Amendment
+(Payday Superannuation) Act 2025 and of the Superannuation Guarantee (Administration)(Out-of-Cycle
+Qualifying Earnings) Determination 2026 and its explanatory statement is sourced from the Federal
+Register of Legislation at 23 December 2026, under Creative Commons Attribution 4.0 International
+(https://creativecommons.org/licenses/by/4.0/). For the latest information on Australian Government law
+please go to https://www.legislation.gov.au. The site's page of sources lists every source.
+
+This project is not affiliated with or endorsed by Anthropic, the Australian Taxation Office or any
+government.

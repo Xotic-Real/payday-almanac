@@ -1,0 +1,45 @@
+# Looks for changes outside the repository that the site should hear about. It publishes nothing and
+# changes nothing: a failure here is a note to read a source again.
+name: Drift
+
+on:
+  schedule:
+    # Mondays at 21:17 UTC, which is Tuesday morning in Australia.
+    - cron: "17 21 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    name: Sources that read differently
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --disable-pip-version-check --require-hashes --no-deps -r tools/requirements.txt
+      - name: Read every recorded source again
+        run: python tools/read_source.py check
+
+  holidays:
+    name: Holidays that a second list has differently
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      # The newest release on purpose: the point is to hear of dates that changed. This job reads the
+      # repository and has no secrets.
+      - run: python -m pip install holidays
+      - name: Compare the table with the package
+        run: python tools/holidays_draft.py --compare site/data/public-holidays.csv

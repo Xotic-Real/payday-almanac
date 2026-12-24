@@ -1,0 +1,5 @@
+# What the builds write.
+/ssg/target/
+/_site/
+__pycache__/
+/.sources/

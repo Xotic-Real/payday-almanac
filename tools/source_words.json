@@ -1,0 +1,46 @@
+{
+  "act-holidays": {
+    "https://www.data.act.gov.au/api/v3/views/4kcq-44ad/export.csv?accessType=DOWNLOAD": "429a35f9a6ed8e2810be972b4c307d3888b2249ef8f329fe24be89f1e1fe6c1b",
+    "https://www.data.act.gov.au/d/4kcq-44ad": "c1fc1eea71301e2058022f827aa2eadad514a7d241898693bb55f6ba5eda0dad"
+  },
+  "nsw-holidays": {
+    "https://www.nsw.gov.au/about-nsw/public-holidays": "f77c888f086944cfb129d86ebf15d7dbac7355008512128e482236b138572b5f"
+  },
+  "nt-holidays": {
+    "https://legislation.nt.gov.au/Legislation/PUBLIC-HOLIDAYS-ACT-1981": "4516fe95ca0c8cb4d07c603c90c4dddc6f1df0feb063c196e1c2f1c96b4c2f3b",
+    "https://legislation.nt.gov.au/api/sitecore/Act/PDF?id=12145": "cdf8fb4f4829558b90e071803d7411059d902ffa185b87ccb3138753bcf5ae43"
+  },
+  "out-of-cycle": {
+    "https://www.legislation.gov.au/F2026L00784/asmade/2026-06-24/text/original/epub/OEBPS/document_1/document_1.html": "a76ffc1bbdab40e663a2e95ea84c487d6e5688bc024b81b68f407feff2d64916",
+    "https://www.legislation.gov.au/F2026L00784/latest/text": "f06722706fb776c921da7070aa621cca4456fc3a511ebd937e5e291387fd0b0d"
+  },
+  "out-of-cycle-es": {
+    "https://www.legislation.gov.au/F2026L00784/asmade/2026-06-24/es/original/epub/OEBPS/document_1/document_1.html": "b3a73707a38c0371f4dc55ca7e76a04627da26d6ef9aa574afb574b612f78455",
+    "https://www.legislation.gov.au/F2026L00784/asmade/text/explanatory-statement": "ad7759b3e0aa7ea4530a6e12b0af2dc10160e57d0f5f49c43801b3e1809ff937"
+  },
+  "payday-super-act": {
+    "https://www.legislation.gov.au/C2025A00057/asmade/2025-11-06/text/1/epub/OEBPS/document_1/document_1.html": "27ed33e43db2d4d38b746899aa09bb6bebfde6c8fe02ebca64eb7d59ce448428",
+    "https://www.legislation.gov.au/C2025A00057/asmade/text": "fba96703fad784c69550a0c3784bb59f3e39365c64a7cb1509f2939bd825d6c7"
+  },
+  "qld-holidays": {
+    "https://www.qld.gov.au/recreation/travel/holidays/public": "aef8229c813106b96ac282ea1f6721cb0663c7a27ebcdbea80fdf8ea98246367"
+  },
+  "sa-holidays": {
+    "https://www.safework.sa.gov.au/resources/public-holidays": "a0883e0aaa959978103b7d7b6bbedf43eeb63585b95c66c0bd10e7e67e9d9f29"
+  },
+  "sg-act": {
+    "https://www.legislation.gov.au/C2004A04402/2026-07-01/2026-07-01/text/original/epub/OEBPS/document_1/document_1.html": "d250d4391de647ba0e8ab5d999a263c0e5cde1ad485d5d55137472071ef4f3bd",
+    "https://www.legislation.gov.au/C2004A04402/latest/text": "1be1f968742fe56d55f0a959141bb27bb7544e4b3a2ef6b8e371a11a11aa794f"
+  },
+  "tas-holidays": {
+    "https://www.legislation.tas.gov.au/view/html/inforce/current/act-2000-096": "b08a066e78d6ab86dae438e742e9890ac7575ad00a605219625129f62292360a",
+    "https://www.legislation.tas.gov.au/view/whole/html/inforce/current/act-2000-096": "99ff36e7fb4d2bca0ff679cdb0f5794ace1039f7df25de7c01566d3657169731"
+  },
+  "vic-holidays": {
+    "https://discover.data.vic.gov.au/dataset/a8bc540d-181b-4fb5-8110-5fe52a04f6a7/resource/caaa47de-8626-46a6-aa28-3d948c15c5d9/download/important-dates-august-2026.csv": "4c2610e6e261efc41ac666f804480258aa652651f4ef71c8bf0bdc956bd8fabf",
+    "https://discover.data.vic.gov.au/dataset/government-dates-api-data": "83cb33bdf10024a4ffdf6f6bfe9d4b173387c71aa0cf1277b1fbe434b69c76f3"
+  },
+  "wa-holidays": {
+    "https://www.wa.gov.au/service/employment/workplace-arrangements/public-holidays-western-australia": "eeb04078a2695c2d857965cffe5ed0e9a6ec09321b1a1babcd8873018c110330"
+  }
+}
