@@ -1,9 +1,11 @@
 # Payday Almanac
 
-The source of a small reference site for Australian payrolls: tables of paydays and pay cycles, and
-tables of dates that are worked out from the public holidays of every State and Territory. Every
-page is a plain file with no scripts, cookies or analytics, and every table can also be downloaded
-as CSV, JSON or a calendar file.
+**The site: https://xotic-real.github.io/payday-almanac/**
+
+If you pay on this day, when does super have to be in the employee's fund? This is the source of a small
+reference site that answers that for Australian payrolls, for every payday from July 2026 to June 2028, with
+the public holidays that each count skips. Every page is a plain file with no scripts, cookies or analytics,
+and every table can also be downloaded as CSV, JSON or a calendar file.
 
 This repository holds the site's pages and data (`site/`), the program that builds them (`ssg/`),
 that program as it was compiled for publishing (`bin/`), and the separate programs that check the
